@@ -67,65 +67,47 @@ public class SignColorPicker extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(
+    public void onClick(
             final MouseButtonEvent event, final boolean doubleClick
     ) {
-        if (event.button() != 0) {
-            return false;
-        }
-
         var mouseX = event.x();
         var mouseY = event.y();
 
         if (isInsideSaturationBrightness(mouseX, mouseY)) {
             draggingSquare = true;
             updateSaturationBrightness(mouseX, mouseY);
-            return true;
+            return;
         }
 
         if (isInsideHue(mouseX, mouseY)) {
             draggingHue = true;
             updateHue(mouseY);
-            return true;
         }
-
-        return false;
     }
 
     @Override
-    public boolean mouseDragged(
+    protected void onDrag(
             final MouseButtonEvent event, final double dx, final double dy
     ) {
-        if (event.button() != 0) {
-            return false;
-        }
-
         if (draggingSquare) {
             updateSaturationBrightness(
                     event.x(),
                     event.y()
             );
-            return true;
+            return;
         }
 
         if (draggingHue) {
             updateHue(event.y());
-            return true;
         }
-
-        return false;
     }
 
     @Override
-    public boolean mouseReleased(
+    public void onRelease(
             final MouseButtonEvent event
     ) {
-        if (event.button() == 0) {
-            draggingSquare = false;
-            draggingHue = false;
-        }
-
-        return super.mouseReleased(event);
+        draggingSquare = false;
+        draggingHue = false;
     }
 
     @Override

@@ -1,6 +1,6 @@
 # Sign Edit
 
-Sign Edit is a client-side Fabric mod that expands Minecraft's sign editor with rich text formatting, color controls, and additional editing options. It supports Minecraft 26.2 and 26.3.
+Sign Edit is a client-side Fabric mod that expands Minecraft's sign editor with rich text formatting, color controls, and additional editing options. It supports Minecraft 26.3.
 
 ## Features
 
@@ -31,7 +31,7 @@ Sign Edit is a client-side Fabric mod that expands Minecraft's sign editor with 
 
 ## Requirements and compatibility
 
-- Minecraft **26.2+**
+- Minecraft **26.3**
 - Fabric Loader **0.19.3** or newer
 - Fabric API
 - Mod Menu is optional and provides an in-game settings entry
@@ -40,14 +40,13 @@ Sign Edit runs on the client. The compatibility with BigSignWriter and symbolcha
 
 ## Building
 
-Build for either supported Minecraft version by selecting the target:
+Build the Minecraft 26.3 version:
 
 ```powershell
-.\gradlew build -PtargetMinecraft=26.2
-.\gradlew build -PtargetMinecraft=26.3
+.\gradlew build
 ```
 
-The resulting jars are named `sign-edit-mc26.2-<mod version>.jar` and `sign-edit-mc26.3-<mod version>.jar`.
+The resulting jar is named `sign-edit-mc26.3-<mod version>.jar`.
 
 ## License
 
