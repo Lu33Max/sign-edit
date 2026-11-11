@@ -876,22 +876,41 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
             return;
         }
 
-        signedit$advanceLine(this.signedit$messageBeforeCharacterInput);
-        this.signField.insertText(event.codepointAsString());
+        String typedText = event.codepointAsString();
+        int cursor = this.signField.getCursorPos();
+        boolean whitespaceAtLineEnd = typedText.codePoints().allMatch(Character::isWhitespace)
+                && cursor == this.signField.getSelectionPos()
+                && cursor >= this.signedit$messageBeforeCharacterInput.length();
+
+        signedit$advanceLine(
+                this.signedit$messageBeforeCharacterInput,
+                whitespaceAtLineEnd
+        );
+        this.signField.insertText(typedText);
     }
 
     @Unique
-    private void signedit$advanceLine(String currentLine) {
+    private void signedit$advanceLine(
+            String currentLine,
+            boolean preserveLastWord
+    ) {
         int nextLine = (this.line + 1) % this.messages.length;
         int cursorPosition = 0;
 
         if (SignEditConfig.getAutoLineBreakMode()
-                == AutoLineBreakMode.MOVE_WORD_TO_NEXT_LINE) {
+                == AutoLineBreakMode.MOVE_WORD_TO_NEXT_LINE
+                && !preserveLastWord) {
             int wordStart = signedit$findCurrentWordStart(currentLine);
 
             if (wordStart > 0) {
                 String movedWord = currentLine.substring(wordStart);
-                this.messages[this.line] = currentLine.substring(0, wordStart);
+                int sourceEnd = wordStart;
+                while (sourceEnd > 0
+                        && Character.isWhitespace(currentLine.charAt(sourceEnd - 1))) {
+                    sourceEnd--;
+                }
+
+                this.messages[this.line] = currentLine.substring(0, sourceEnd);
                 this.messages[nextLine] = movedWord + this.messages[nextLine];
 
                 if (this.signedit$customScreen) {
@@ -900,6 +919,15 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
                             wordStart,
                             nextLine
                     );
+                    if (sourceEnd < wordStart) {
+                        this.signedit$model.setLineText(
+                                this.line,
+                                this.messages[this.line],
+                                sourceEnd,
+                                wordStart,
+                                TextStyle.EMPTY
+                        );
+                    }
                     this.text.setLine(
                             this.line,
                             this.signedit$model.buildComponent(this.line)
@@ -907,8 +935,17 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
                             nextLine,
                             this.signedit$model.buildComponent(nextLine)
                     );
-                    this.sign.setText(this.text.asImmutable(), this.slot);
+                } else {
+                    this.text.setLine(
+                            this.line,
+                            Component.literal(this.messages[this.line])
+                    ).setLine(
+                            nextLine,
+                            Component.literal(this.messages[nextLine])
+                    );
                 }
+
+                this.sign.setText(this.text.asImmutable(), this.slot);
 
                 cursorPosition = movedWord.length();
             }
