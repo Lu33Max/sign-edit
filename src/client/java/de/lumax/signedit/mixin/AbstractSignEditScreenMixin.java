@@ -15,6 +15,7 @@ import de.lumax.signedit.gui.SignEditLayout;
 import de.lumax.signedit.gui.SignEditSettingsButton;
 import de.lumax.signedit.gui.SignFormattingToolbar;
 import de.lumax.signedit.item.SignItemFactory;
+import de.lumax.signedit.network.WorldSignNetworking;
 import de.lumax.signedit.text.FormattingType;
 import de.lumax.signedit.text.SignTextModel;
 import de.lumax.signedit.text.TextStyle;
@@ -73,6 +74,8 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
     private String[] messages;
     @Unique
     private boolean signedit$customScreen;
+    @Unique
+    private WorldSignNetworking.Session signedit$worldSession;
     @Unique
     private boolean signedit$mouseSelecting;
     @Unique
@@ -139,6 +142,16 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
     }
 
     @Override
+    public void signedit$setWorldSession(WorldSignNetworking.Session session) {
+        this.signedit$worldSession = session;
+    }
+
+    @Override
+    public boolean signedit$isWorldSession() {
+        return this.signedit$worldSession != null;
+    }
+
+    @Override
     public WoodType signedit$getWoodType() {
         return this.signedit$selectedWoodType;
     }
@@ -197,7 +210,8 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
                 this.signedit$initialWoodType,
                 this.signedit$initialHangingSign,
                 this.signedit$wideFrontText,
-                this.signedit$wideBackText
+                this.signedit$wideBackText,
+                this.signedit$worldSession
         );
     }
 
@@ -954,15 +968,17 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
         ((ScreenInvoker) this).signedit$addRenderableWidget(new SignEditSettingsButton(
                 4,
                 4,
-                () -> ((ScreenInvoker) this).signedit$getMinecraft().gui.setScreen(
-                        new SignEditConfigScreen(screen)
-                )
+                () -> {
+                    if (this.signedit$worldSession != null) this.signedit$transitioningScreen = true;
+                    ((ScreenInvoker) this).signedit$getMinecraft().gui.setScreen(new SignEditConfigScreen(screen));
+                }
         ));
 
         if (!this.signedit$customScreen) {
             return;
         }
 
+        this.signedit$transitioningScreen = false;
         this.signedit$model.loadFromSignText(this.signedit$textBeforeInit, false);
         this.text = this.signedit$model.buildSignText(this.signedit$textBeforeInit).asMutable();
         this.sign.setText(this.text.asImmutable(), this.slot);
@@ -1267,9 +1283,23 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
         return 0;
     }
 
-    @Inject(method = "removed", at = @At("HEAD"))
+    @Inject(method = "removed", at = @At("HEAD"), cancellable = true)
     private void signedit$removed(CallbackInfo ci) {
         if (!this.signedit$customScreen) {
+            return;
+        }
+
+        if (this.signedit$worldSession != null) {
+            ci.cancel();
+            Minecraft minecraft = ((ScreenInvoker) this).signedit$getMinecraft();
+            minecraft.textInputManager().stopTextInput();
+            if (this.signedit$transitioningScreen || minecraft.player == null || minecraft.getConnection() == null) return;
+            SignText edited = this.signedit$model.buildSignText(this.text.asImmutable());
+            SignText front = this.signedit$isFrontText() ? edited : this.sign.getText(SignTextSlot.FRONT);
+            SignText back = this.signedit$isFrontText() ? this.sign.getText(SignTextSlot.BACK) : edited;
+            int sides = (signedit$textEquals(signedit$normalizeText(this.signedit$worldSession.front()), front) ? 0 : 1)
+                    | (signedit$textEquals(signedit$normalizeText(this.signedit$worldSession.back()), back) ? 0 : 2);
+            if (sides != 0) WorldSignNetworking.save(this.signedit$worldSession, sides, front, back);
             return;
         }
 

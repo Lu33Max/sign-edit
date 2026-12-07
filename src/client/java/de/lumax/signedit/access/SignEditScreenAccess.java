@@ -2,6 +2,7 @@ package de.lumax.signedit.access;
 
 import de.lumax.signedit.text.FormattingType;
 import de.lumax.signedit.text.TextStyle;
+import de.lumax.signedit.network.WorldSignNetworking;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.properties.WoodType;
 
@@ -10,6 +11,10 @@ public interface SignEditScreenAccess {
     boolean signedit$isCustomScreen();
 
     void signedit$setCustomScreen(boolean customScreen);
+
+    void signedit$setWorldSession(WorldSignNetworking.Session session);
+
+    boolean signedit$isWorldSession();
 
     WoodType signedit$getWoodType();
 

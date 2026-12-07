@@ -2,6 +2,7 @@ package de.lumax.signedit;
 
 import de.lumax.signedit.access.SignEditScreenAccess;
 import de.lumax.signedit.config.SignEditConfig;
+import de.lumax.signedit.network.WorldSignNetworking;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -71,11 +72,27 @@ public class SignEditClient implements ClientModInitializer {
             SignText wideFrontText,
             SignText wideBackText
     ) {
+        openEditor(client, sign, front, initialFrontText, initialBackText, initialWoodType,
+                initialHangingSign, wideFrontText, wideBackText, null);
+    }
+
+    public static void openWorldEditor(Minecraft client, SignBlockEntity sign, boolean front,
+                                       WorldSignNetworking.Session session) {
+        openEditor(client, sign, front, null, null, null, sign instanceof HangingSignBlockEntity,
+                null, null, session);
+    }
+
+    public static void openEditor(
+            Minecraft client, SignBlockEntity sign, boolean front, SignText initialFrontText,
+            SignText initialBackText, WoodType initialWoodType, boolean initialHangingSign,
+            SignText wideFrontText, SignText wideBackText, WorldSignNetworking.Session session
+    ) {
         AbstractSignEditScreen screen = sign instanceof HangingSignBlockEntity
                 ? new HangingSignEditScreen(sign, front ? SignTextSlot.FRONT : SignTextSlot.BACK, false)
                 : new SignEditScreen(sign, front ? SignTextSlot.FRONT : SignTextSlot.BACK, false);
         SignEditScreenAccess access = (SignEditScreenAccess) screen;
         access.signedit$setCustomScreen(true);
+        access.signedit$setWorldSession(session);
         client.gui.setScreen(screen);
 
         if (initialFrontText != null) {
@@ -94,6 +111,7 @@ public class SignEditClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         SignEditConfig.load();
+        WorldSignNetworking.initialize();
 
         openEditorKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(

@@ -110,9 +110,11 @@ public final class SignEditLayout {
         SignColorPalette.addTo(screen, access, pickerX, paletteY);
 
         invoker.signedit$addRenderableWidget(colorPicker);
-        WoodTypeButtons.addTo(screen, access, 10);
+        if (!access.signedit$isWorldSession()) {
+            WoodTypeButtons.addTo(screen, access, 10);
+            invoker.signedit$addRenderableWidget(signTypeButton);
+        }
         invoker.signedit$addRenderableWidget(sideButton);
-        invoker.signedit$addRenderableWidget(signTypeButton);
         invoker.signedit$addRenderableWidget(hexField);
         invoker.signedit$addRenderableWidget(resetButton);
         invoker.signedit$addRenderableWidget(applyButton);

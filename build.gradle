@@ -9,6 +9,10 @@ tasks.register('buildClient') {
 	dependsOn tasks.named('build')
 }
 
+tasks.named('build') {
+	dependsOn ':server:build'
+}
+
 repositories {
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
@@ -31,6 +35,8 @@ loom {
 		}
 	}
 }
+
+sourceSets.client.java.srcDir 'server/src/shared/java'
 
 dependencies {
 	// To change the versions see the gradle.properties file
