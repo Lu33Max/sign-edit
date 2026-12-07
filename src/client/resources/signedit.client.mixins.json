@@ -6,6 +6,7 @@
 		"SignEditBackgroundMixin",
 		"HangingSignEditBackgroundMixin",
 		"AbstractSignEditScreenMixin",
+		"BigFontTyperMixin",
 		"ContainerEventHandlerMixin",
 		"ScreenInvoker",
 		"TextFieldHelperMixin"

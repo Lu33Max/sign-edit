@@ -19,7 +19,8 @@ Sign Edit is a client-side Fabric mod that expands Minecraft's sign editor with 
 - Configure automatic line breaks: turn them off, move to the next line when the current one fills, or wrap the last word onto the next line.
 - Optionally loop from the last line back to the first when line wrapping reaches the end.
 - Settings are available through Mod Menu and saved in `config/signedit.json`.
-- Tested compatibility with [BigSignWriter](https://modrinth.com/mod/bigsignwriter) and [symbolchat](https://modrinth.com/mod/symbol-chat).
+- [BigSignWriter](https://modrinth.com/mod/bigsignwriter) custom-font characters use the selected color, but not other typing styles, on every affected line; deleting them removes their formatting.
+- Tested compatibility with [symbolchat](https://modrinth.com/mod/symbol-chat).
 
 ## How to use
 
@@ -36,7 +37,7 @@ Sign Edit is a client-side Fabric mod that expands Minecraft's sign editor with 
 - Fabric API
 - Mod Menu is optional and provides an in-game settings entry
 
-Sign Edit runs on the client. The compatibility with BigSignWriter and symbolchat has been tested; install those mods separately if desired.
+Sign Edit runs on the client. BigSignWriter integration was tested with version **3.1.1+26.3**; install BigSignWriter and symbolchat separately if desired.
 
 ## Building
 

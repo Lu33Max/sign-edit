@@ -5,6 +5,7 @@ import de.lumax.signedit.SignEditClient;
 import de.lumax.signedit.access.SignEditHexFieldAccess;
 import de.lumax.signedit.access.SignEditScreenAccess;
 import de.lumax.signedit.access.TextFieldHelperAccess;
+import de.lumax.signedit.compat.BigSignWriterEdit;
 import de.lumax.signedit.config.AutoLineBreakMode;
 import de.lumax.signedit.config.SignEditConfig;
 import de.lumax.signedit.config.SignEditConfigScreen;
@@ -462,6 +463,16 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
     ) {
         TextFieldHelperAccess access =
                 (TextFieldHelperAccess) this.signField;
+
+        BigSignWriterEdit.Range externalEdit = BigSignWriterEdit.current();
+        if (externalEdit != null) {
+            int oldLength = this.signedit$model.getLine(this.line).getText().length();
+            this.signedit$model.setLineText(this.line, message,
+                    externalEdit.start(), Math.min(externalEdit.end(), oldLength),
+                    TextStyle.EMPTY.withColor(this.signedit$activeStyle.color()));
+            access.signedit$clearPendingEdit();
+            return;
+        }
 
         if (!access.signedit$hasPendingEdit()) {
             this.signedit$model.setLineText(
