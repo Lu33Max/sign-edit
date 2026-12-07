@@ -39,4 +39,10 @@ public interface SignEditScreenAccess {
     void signedit$selectColor(int color);
 
     void signedit$clearToolbarFocusAfterClick();
+
+    boolean signedit$mouseClicked(double mouseX, double mouseY, int button);
+
+    boolean signedit$mouseDragged(double mouseX, double mouseY, int button);
+
+    void signedit$mouseReleased(int button);
 }

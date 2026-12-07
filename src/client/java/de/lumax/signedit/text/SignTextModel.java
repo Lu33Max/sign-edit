@@ -99,6 +99,24 @@ public class SignTextModel {
         }
     }
 
+    public void setFormatting(
+            int startLine, int start, int endLine, int end,
+            FormattingType type, boolean value
+    ) {
+        int firstLine = Math.min(startLine, endLine);
+        int lastLine = Math.max(startLine, endLine);
+        for (int current = firstLine; current <= lastLine; current++) {
+            String text = lines[current].getText();
+            int from = current == startLine ? start : 0;
+            int to = current == endLine ? end : text.length();
+            if (startLine > endLine) {
+                from = current == endLine ? end : 0;
+                to = current == startLine ? start : text.length();
+            }
+            lines[current].setFormatting(Math.min(from, to), Math.max(from, to), type, value);
+        }
+    }
+
     public void setColor(
             int line,
             int start,
@@ -114,6 +132,21 @@ public class SignTextModel {
                 end,
                 color
         );
+    }
+
+    public void setColor(
+            int startLine, int start, int endLine, int end,
+            @Nullable Integer color
+    ) {
+        int firstLine = Math.min(startLine, endLine);
+        int lastLine = Math.max(startLine, endLine);
+        for (int current = firstLine; current <= lastLine; current++) {
+            int from = current == firstLine
+                    ? (startLine <= endLine ? start : end) : 0;
+            int to = current == lastLine
+                    ? (startLine <= endLine ? end : start) : lines[current].getText().length();
+            lines[current].setColor(Math.min(from, to), Math.max(from, to), color);
+        }
     }
 
     public Component buildComponent(int line) {

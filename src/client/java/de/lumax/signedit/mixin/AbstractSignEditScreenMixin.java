@@ -1,5 +1,6 @@
 package de.lumax.signedit.mixin;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.lumax.signedit.SignEditClient;
 import de.lumax.signedit.access.SignEditHexFieldAccess;
 import de.lumax.signedit.access.SignEditScreenAccess;
@@ -20,6 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.font.TextFieldHelper;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
@@ -30,6 +32,8 @@ import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.WoodType;
+import org.joml.Vector2f;
+import org.joml.Vector3fc;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -68,6 +72,20 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
     private String[] messages;
     @Unique
     private boolean signedit$customScreen;
+    @Unique
+    private boolean signedit$mouseSelecting;
+    @Unique
+    private boolean signedit$multiLineSelection;
+    @Unique
+    private int signedit$anchorLine;
+    @Unique
+    private int signedit$anchorPos;
+
+    @Shadow
+    protected abstract Vector3fc getSignTextScale();
+
+    @Shadow
+    protected abstract float getSignYOffset();
 
     @Unique
     private WoodType signedit$selectedWoodType;
@@ -312,13 +330,21 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
             case OBFUSCATED -> signedit$activeStyle.obfuscated();
         };
         boolean newValue = !enabled;
-        int cursor = this.signField.getCursorPos();
-        int selection = this.signField.getSelectionPos();
-        int start = Math.min(cursor, selection);
-        int end = Math.max(cursor, selection);
 
-        if (start != end) {
-            this.signedit$model.setFormatting(this.line, start, end, type, newValue);
+        if (this.signedit$hasMultiLineSelection()) {
+            int[] range = this.signedit$getOrderedSelection();
+            this.signedit$model.setFormatting(
+                    range[0], range[1], range[2], range[3], type, newValue
+            );
+        } else {
+            int cursor = this.signField.getCursorPos();
+            int selection = this.signField.getSelectionPos();
+            int start = Math.min(cursor, selection);
+            int end = Math.max(cursor, selection);
+
+            if (start != end) {
+                this.signedit$model.setFormatting(this.line, start, end, type, newValue);
+            }
         }
 
         this.signedit$activeStyle = this.signedit$activeStyle.withFormatting(type, newValue);
@@ -328,13 +354,18 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
     @Unique
     @Override
     public void signedit$selectColor(int color) {
-        int cursor = this.signField.getCursorPos();
-        int selection = this.signField.getSelectionPos();
-        int start = Math.min(cursor, selection);
-        int end = Math.max(cursor, selection);
+        if (this.signedit$hasMultiLineSelection()) {
+            int[] range = this.signedit$getOrderedSelection();
+            this.signedit$model.setColor(range[0], range[1], range[2], range[3], color);
+        } else {
+            int cursor = this.signField.getCursorPos();
+            int selection = this.signField.getSelectionPos();
+            int start = Math.min(cursor, selection);
+            int end = Math.max(cursor, selection);
 
-        if (start != end) {
-            this.signedit$model.setColor(this.line, start, end, color);
+            if (start != end) {
+                this.signedit$model.setColor(this.line, start, end, color);
+            }
         }
 
         this.signedit$activeStyle = this.signedit$activeStyle.withColor(color);
@@ -351,12 +382,17 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
 
     @Unique
     public void signedit$resetColor() {
-        int cursor = this.signField.getCursorPos();
-        int selection = this.signField.getSelectionPos();
-        int start = Math.min(cursor, selection);
-        int end = Math.max(cursor, selection);
+        if (this.signedit$hasMultiLineSelection()) {
+            int[] range = this.signedit$getOrderedSelection();
+            this.signedit$model.setColor(range[0], range[1], range[2], range[3], null);
+        } else {
+            int cursor = this.signField.getCursorPos();
+            int selection = this.signField.getSelectionPos();
+            int start = Math.min(cursor, selection);
+            int end = Math.max(cursor, selection);
 
-        this.signedit$model.setColor(this.line, start, end, null);
+            this.signedit$model.setColor(this.line, start, end, null);
+        }
         this.signedit$activeStyle = this.signedit$activeStyle.withColor(null);
     }
 
@@ -367,6 +403,12 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
     ) {
         Minecraft minecraft =
                 ((ScreenInvoker) this).signedit$getMinecraft();
+
+        if (!this.signedit$customScreen) {
+            String text = this.messages[line];
+            charIndex = Math.clamp(charIndex, 0, text.length());
+            return minecraft.font.width(text.substring(0, charIndex)) - minecraft.font.width(text) / 2;
+        }
 
         String text = this.signedit$model
                 .getLine(line)
@@ -541,7 +583,7 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
             method = "extractSignText",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III Z)V"
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V"
             )
     )
     private void signedit$renderFormattedText(
@@ -693,6 +735,208 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
         );
     }
 
+    @Unique
+    private boolean signedit$hasMultiLineSelection() {
+        return this.signedit$multiLineSelection
+                && this.signedit$anchorLine != this.line;
+    }
+
+    // returns {startLine, startPos, endLine, endPos}
+    @Unique
+    private int[] signedit$getOrderedSelection() {
+        int cursor = this.signField.getCursorPos();
+
+        if (this.signedit$anchorLine <= this.line) {
+            return new int[]{this.signedit$anchorLine, this.signedit$anchorPos, this.line, cursor};
+        }
+
+        return new int[]{this.line, cursor, this.signedit$anchorLine, this.signedit$anchorPos};
+    }
+
+    @Unique
+    private void signedit$collapseMultiLineSelection() {
+        this.signedit$multiLineSelection = false;
+    }
+
+    @Unique
+    private String signedit$getSelectedText() {
+        int[] range = this.signedit$getOrderedSelection();
+        StringBuilder selected = new StringBuilder();
+        for (int current = range[0]; current <= range[2]; current++) {
+            if (current > range[0]) {
+                selected.append('\n');
+            }
+            String text = this.messages[current];
+            int from = current == range[0] ? range[1] : 0;
+            int to = current == range[2] ? range[3] : text.length();
+            selected.append(text, from, to);
+        }
+        return selected.toString();
+    }
+
+    @Unique
+    private void signedit$deleteMultiLineSelection() {
+        int[] range = this.signedit$getOrderedSelection();
+
+        for (int current = range[0]; current <= range[2]; current++) {
+            String old = this.messages[current];
+            int from = current == range[0] ? Math.min(range[1], old.length()) : 0;
+            int to = current == range[2] ? Math.min(range[3], old.length()) : old.length();
+
+            if (from >= to) {
+                continue;
+            }
+
+            String updated = old.substring(0, from) + old.substring(to);
+            this.messages[current] = updated;
+            if (this.signedit$customScreen) {
+                this.signedit$model.setLineText(current, updated, from, to, TextStyle.EMPTY);
+                this.text.setLine(current, this.signedit$model.buildComponent(current));
+            } else {
+                this.text.setLine(current, Component.literal(updated));
+            }
+        }
+
+        this.sign.setText(this.text.asImmutable(), this.slot);
+        this.line = range[0];
+        this.signedit$multiLineSelection = false;
+        this.signField.setCursorPos(range[1], false);
+    }
+
+    @Unique
+    private int signedit$lineAt(double mouseY) {
+        float scaleY = this.getSignTextScale().y();
+        double y = (mouseY - this.getSignYOffset()) / scaleY;
+        int lineHeight = this.sign.getTextLineHeight();
+
+        return (int) Math.floor((y + 2.0 * lineHeight) / lineHeight);
+    }
+
+    @Unique
+    private double signedit$signX(double mouseX) {
+        return (mouseX - ((Screen) (Object) this).width / 2.0) / this.getSignTextScale().x();
+    }
+
+    @Unique
+    private int signedit$charIndexAt(int line, double signX) {
+        String text = this.messages[line];
+        int best = 0;
+        double bestDistance = Double.MAX_VALUE;
+
+        for (int index = 0; ; index = text.offsetByCodePoints(index, 1)) {
+            double distance = Math.abs(signedit$getFormattedTextX(line, index) - signX);
+
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = index;
+            }
+            if (index == text.length()) {
+                break;
+            }
+        }
+
+        return best;
+    }
+
+    @Unique
+    private boolean signedit$isOverWidget(double mouseX, double mouseY) {
+        for (var child : ((net.minecraft.client.gui.screens.Screen) (Object) this).children()) {
+            if (child.isMouseOver(mouseX, mouseY)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    @Override
+    public boolean signedit$mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != InputConstants.MOUSE_BUTTON_LEFT
+                || this.signedit$isOverWidget(mouseX, mouseY)) {
+            return false;
+        }
+
+        int clickedLine = this.signedit$lineAt(mouseY);
+        double signX = this.signedit$signX(mouseX);
+        double halfWidth = this.sign.getMaxTextLineWidth() / 2.0 + 4;
+
+        if (clickedLine < 0 || clickedLine >= 4 || Math.abs(signX) > halfWidth) {
+            return false;
+        }
+
+        int pos = this.signedit$charIndexAt(clickedLine, signX);
+        ((ScreenInvoker) this).signedit$clearFocus();
+        this.line = clickedLine;
+        this.signField.setCursorPos(pos, false);
+        this.signedit$anchorLine = clickedLine;
+        this.signedit$anchorPos = pos;
+        this.signedit$multiLineSelection = false;
+        this.signedit$mouseSelecting = true;
+        return true;
+    }
+
+    @Override
+    public boolean signedit$mouseDragged(double mouseX, double mouseY, int button) {
+        if (!this.signedit$mouseSelecting || button != InputConstants.MOUSE_BUTTON_LEFT) {
+            return false;
+        }
+
+        int hoveredLine = Math.clamp(this.signedit$lineAt(mouseY), 0, 3);
+        int pos = this.signedit$charIndexAt(hoveredLine, this.signedit$signX(mouseX));
+
+        this.line = hoveredLine;
+        if (hoveredLine == this.signedit$anchorLine) {
+            this.signedit$multiLineSelection = false;
+            this.signField.setCursorPos(this.signedit$anchorPos, false);
+            this.signField.setCursorPos(pos, true);
+        } else {
+            this.signedit$multiLineSelection = true;
+            this.signField.setCursorPos(pos, false);
+        }
+        return true;
+    }
+
+    @Override
+    public void signedit$mouseReleased(int button) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+            this.signedit$mouseSelecting = false;
+        }
+    }
+
+    @Inject(method = "extractSignText", at = @At("TAIL"))
+    private void signedit$renderMultiLineSelection(
+            GuiGraphicsExtractor graphics,
+            Vector2f cursorPosOutput,
+            CallbackInfo ci
+    ) {
+        if (!this.signedit$hasMultiLineSelection()) {
+            return;
+        }
+
+        int[] range = this.signedit$getOrderedSelection();
+        int lineHeight = this.sign.getTextLineHeight();
+        int midpoint = 4 * lineHeight / 2;
+
+        for (int current = range[0]; current <= range[2]; current++) {
+            int length = this.messages[current].length();
+            int from = current == range[0] ? Math.min(range[1], length) : 0;
+            int to = current == range[2] ? Math.min(range[3], length) : length;
+
+            if (from >= to) {
+                continue;
+            }
+
+            int y = current * lineHeight - midpoint;
+            graphics.textHighlight(
+                    this.signedit$getFormattedTextX(current, from),
+                    y,
+                    this.signedit$getFormattedTextX(current, to),
+                    y + lineHeight,
+                    true
+            );
+        }
+    }
+
     @Inject(method = "init", at = @At("TAIL"))
     private void signedit$init(CallbackInfo ci) {
         AbstractSignEditScreen screen = (AbstractSignEditScreen) (Object) this;
@@ -751,6 +995,43 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
             net.minecraft.client.input.KeyEvent event,
             CallbackInfoReturnable<Boolean> cir
     ) {
+        if (this.signedit$multiLineSelection
+                && !(this.signedit$hexField != null && this.signedit$hexField.isFocused())) {
+            if (event.isCopy() || event.isCut()) {
+                TextFieldHelper.setClipboardContents(
+                        ((ScreenInvoker) this).signedit$getMinecraft(),
+                        this.signedit$getSelectedText()
+                );
+                if (event.isCut()) {
+                    this.signedit$deleteMultiLineSelection();
+                }
+                cir.setReturnValue(true);
+                return;
+            }
+            if (event.key() == InputConstants.KEY_BACKSPACE || event.key() == InputConstants.KEY_DELETE) {
+                this.signedit$deleteMultiLineSelection();
+                cir.setReturnValue(true);
+                return;
+            }
+            if (event.isPaste()) {
+                Minecraft minecraft = ((ScreenInvoker) this).signedit$getMinecraft();
+                String clipboard = TextFieldHelper.getClipboardContents(minecraft);
+                int[] range = this.signedit$getOrderedSelection();
+                String prefix = this.messages[range[0]].substring(0, range[1]);
+                if (minecraft.font.width(prefix + clipboard) <= this.sign.getMaxTextLineWidth()) {
+                    this.signedit$deleteMultiLineSelection();
+                    this.signField.insertText(clipboard);
+                }
+                cir.setReturnValue(true);
+                return;
+            }
+            if (event.isLeft() || event.isRight() || event.isUp() || event.isDown()
+                    || event.isConfirmation() || event.isSelectAll()
+                    || event.key() == InputConstants.KEY_HOME || event.key() == InputConstants.KEY_END) {
+                this.signedit$collapseMultiLineSelection();
+            }
+        }
+
         if (this.signedit$hexField != null
                 && this.signedit$hexField.isFocused()) {
 
@@ -852,6 +1133,13 @@ public abstract class AbstractSignEditScreenMixin implements SignEditScreenAcces
             net.minecraft.client.input.CharacterEvent event,
             CallbackInfoReturnable<Boolean> cir
     ) {
+        if (this.signedit$multiLineSelection && event.isAllowedChatCharacter()
+                && !(this.signedit$hexField != null && this.signedit$hexField.isFocused())) {
+            if (this.signedit$hasMultiLineSelection()) {
+                this.signedit$deleteMultiLineSelection();
+            }
+            this.signedit$collapseMultiLineSelection();
+        }
         this.signedit$lineBeforeCharacterInput = this.line;
         this.signedit$messageBeforeCharacterInput = this.messages[this.line];
     }
