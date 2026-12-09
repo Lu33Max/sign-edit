@@ -3,7 +3,15 @@ version: '${version}'
 main: de.lumax.signedit.server.SignEditPlugin
 api-version: '26.3'
 description: Server companion for the Sign Edit client mod.
+commands:
+  signedit:
+    description: Shows whether a player can use Sign Edit server features.
+    usage: /signedit status [player]
+    permission: signedit.admin
 permissions:
+  signedit.admin:
+    description: Allows using /signedit.
+    default: op
   signedit.edit:
     description: Allows editing world signs using Sign Edit.
     default: op

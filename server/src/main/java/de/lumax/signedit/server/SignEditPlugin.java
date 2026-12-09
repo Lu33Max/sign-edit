@@ -7,6 +7,9 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.event.player.PlayerRegisterChannelEvent;
 import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;
 import org.bukkit.entity.Player;
@@ -44,6 +47,9 @@ public final class SignEditPlugin extends JavaPlugin implements Listener, Plugin
         getServer().getMessenger().registerOutgoingPluginChannel(this, SignProtocol.OPEN);
         getServer().getMessenger().registerIncomingPluginChannel(this, SignProtocol.SAVE, this);
         getServer().getPluginManager().registerEvents(this, this);
+        if (getCommand("signedit") != null) getCommand("signedit").setExecutor(this);
+        getLogger().info("Sign Edit companion " + getPluginMeta().getVersion() + " enabled; listening on "
+                + SignProtocol.SAVE + ".");
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -52,8 +58,7 @@ public final class SignEditPlugin extends JavaPlugin implements Listener, Plugin
         Block block = event.getClickedBlock();
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
                 || block == null || !(block.getState() instanceof Sign sign)
-                || !player.hasPermission("signedit.edit") || player.isSneaking()
-                || isSignTool(player.getInventory().getItemInMainHand().getType())
+                || !player.hasPermission("signedit.edit")                                || isSignTool(player.getInventory().getItemInMainHand().getType())
                 || sign.isWaxed() || !player.getListeningPluginChannels().contains(SignProtocol.OPEN)) {
             return;
         }
@@ -72,6 +77,33 @@ public final class SignEditPlugin extends JavaPlugin implements Listener, Plugin
         } catch (IOException ex) {
             getLogger().warning("Could not open sign editor for " + player.getName() + ": " + ex.getMessage());
         }
+    }
+
+    @EventHandler
+    public void onRegisterChannel(PlayerRegisterChannelEvent event) {
+        if (event.getChannel().equals(SignProtocol.OPEN)) {
+            getLogger().info(event.getPlayer().getName() + " has the Sign Edit mod (channel registered).");
+        }
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        int offset = args.length > 0 && args[0].equalsIgnoreCase("status") ? 1 : 0;
+        Player target = args.length > offset ? getServer().getPlayerExact(args[offset])
+                : sender instanceof Player p ? p : null;
+        if (target == null) {
+            sender.sendMessage("Usage: /signedit status <player>");
+            return true;
+        }
+        Set<String> channels = target.getListeningPluginChannels();
+        sender.sendMessage(target.getName() + ": permission signedit.edit=" + target.hasPermission("signedit.edit")
+                + ", client has mod channel=" + channels.contains(SignProtocol.OPEN)
+                + ", sneaking=" + target.isSneaking());
+        if (!channels.contains(SignProtocol.OPEN)) {
+            sender.sendMessage("The server never received the mod's channel registration. Check that the player "
+                    + "has the mod and that the proxy forwards plugin channels.");
+        }
+        return true;
     }
 
     @EventHandler

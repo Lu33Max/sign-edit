@@ -33,7 +33,7 @@ Sign Edit is a client-side Fabric mod that expands Minecraft's sign editor with 
 
 ### Editing signs on Paper
 
-Install the companion jar from `server/build/libs` in the Paper 26.3 server's `plugins` folder and restart the server. Install the Fabric mod on the client as usual. Players need the `signedit.edit` permission (operators have it by default). Right-click an unwaxed sign to edit its text and color on either side. Sneaking or using dye, ink, or honeycomb retains the normal sign interaction. World edits keep the existing sign type and wood; those controls remain available when creating an inventory sign. Protection plugins can veto edits through the normal interaction and sign-change events.
+Install the companion jar from `server/build/libs` in the Paper 26.3 server's `plugins` folder and restart the server. Install the Fabric mod on the client as usual. Players need the `signedit.edit` permission (operators have it by default). Right-click an unwaxed sign to edit its text and color on either side. Using dye, ink, or honeycomb retains the normal sign interaction; sneaking still opens the editor. World edits keep the existing sign type and wood; those controls remain available when creating an inventory sign. Protection plugins can veto edits through the normal interaction and sign-change events.
 
 The server rejects expired edits, edits made too far away, edits without permission, and edits to signs that have changed since the editor opened. Without the companion plugin, right-click behavior is unchanged.
 
