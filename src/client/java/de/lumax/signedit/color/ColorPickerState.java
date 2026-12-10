@@ -5,6 +5,7 @@ public class ColorPickerState {
     private float hue;
     private float saturation;
     private float brightness;
+    private int rgb;
 
     public ColorPickerState(int rgb) {
         setRgb(rgb);
@@ -30,13 +31,15 @@ public class ColorPickerState {
         this.hue = Math.clamp(hue, 0.0f, 1.0f);
         this.saturation = Math.clamp(saturation, 0.0f, 1.0f);
         this.brightness = Math.clamp(brightness, 0.0f, 1.0f);
+        this.rgb = ColorPickerUtil.hsvToRgb(this.hue, this.saturation, this.brightness);
     }
 
     public int getRgb() {
-        return ColorPickerUtil.hsvToRgb(hue, saturation, brightness);
+        return rgb;
     }
 
     public void setRgb(int rgb) {
+        this.rgb = rgb & 0xffffff;
         float r = ((rgb >> 16) & 0xFF) / 255.0f;
         float g = ((rgb >> 8) & 0xFF) / 255.0f;
         float b = (rgb & 0xFF) / 255.0f;

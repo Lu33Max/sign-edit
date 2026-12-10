@@ -94,6 +94,7 @@ public class HexColorField extends EditBox {
         }
 
         Integer color = parseHex(value);
+        setTextColor(color == null ? 0xffff5555 : 0xffe0e0e0);
 
         if (color != null) {
             onColorChanged.accept(color);
@@ -104,6 +105,7 @@ public class HexColorField extends EditBox {
         updating = true;
 
         setValue(toHex(color));
+        setTextColor(0xffe0e0e0);
 
         updating = false;
     }

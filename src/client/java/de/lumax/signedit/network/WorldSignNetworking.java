@@ -88,32 +88,43 @@ public final class WorldSignNetworking {
         });
     }
 
-    public static void save(Session session, int sides, SignText front, SignText back) {
+    public static boolean save(Session session, int sides, SignText front, SignText back) {
         Minecraft client = Minecraft.getInstance();
         if (client.getConnection() == null || !ClientPlayNetworking.canSend(SavePayload.TYPE)) {
             if (client.player != null) client.gui.chatListener().handleSystemMessage(Component.literal("Sign Edit: server connection unavailable"), false);
-            return;
+            return false;
         }
+        List<List<SignProtocol.Segment>> lines = buildLines(sides, front, back);
+        try {
+            ClientPlayNetworking.send(new SavePayload(SignProtocol.encodeSave(new SignProtocol.Save(session.token(), sides, lines))));
+            return true;
+        } catch (IOException ex) {
+            if (client.player != null) client.gui.chatListener().handleSystemMessage(Component.literal("Sign Edit: sign text is too large to send"), false);
+            return false;
+        }
+    }
+
+    static List<List<SignProtocol.Segment>> buildLines(int sides, SignText front, SignText back) {
         List<List<SignProtocol.Segment>> lines = new ArrayList<>();
-        for (SignText text : List.of(front, back)) {
+        List<SignText> texts = List.of(front, back);
+        for (int side = 0; side < texts.size(); side++) {
+            SignText text = texts.get(side);
             for (Component component : text.getMessages(false)) {
                 List<SignProtocol.Segment> segments = new ArrayList<>();
-                component.visit((style, partText) -> {
-                    if (partText.isEmpty()) return Optional.empty();
-                    int flags = (style.isBold() ? 1 : 0) | (style.isItalic() ? 2 : 0)
-                            | (style.isUnderlined() ? 4 : 0) | (style.isStrikethrough() ? 8 : 0)
-                            | (style.isObfuscated() ? 16 : 0);
-                    segments.add(new SignProtocol.Segment(partText, flags,
-                            style.getColor() == null ? -1 : style.getColor().getValue()));
-                    return Optional.empty();
-                }, null, Style.EMPTY);
+                if ((sides & (1 << side)) != 0) {
+                    component.visit((style, partText) -> {
+                        if (partText.isEmpty()) return Optional.empty();
+                        int flags = (style.isBold() ? 1 : 0) | (style.isItalic() ? 2 : 0)
+                                | (style.isUnderlined() ? 4 : 0) | (style.isStrikethrough() ? 8 : 0)
+                                | (style.isObfuscated() ? 16 : 0);
+                        segments.add(new SignProtocol.Segment(partText, flags,
+                                style.getColor() == null ? -1 : style.getColor().getValue()));
+                        return Optional.empty();
+                    }, null, Style.EMPTY);
+                }
                 lines.add(segments);
             }
         }
-        try {
-            ClientPlayNetworking.send(new SavePayload(SignProtocol.encodeSave(new SignProtocol.Save(session.token(), sides, lines))));
-        } catch (IOException ex) {
-            if (client.player != null) client.gui.chatListener().handleSystemMessage(Component.literal("Sign Edit: sign text is too large to send"), false);
-        }
+        return lines;
     }
 }

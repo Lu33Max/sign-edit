@@ -1,6 +1,6 @@
 # Sign Edit
 
-Sign Edit is a client-side Fabric mod that expands Minecraft's sign editor with rich text formatting, color controls, and additional editing options. It supports Minecraft 26.3.
+Sign Edit is a client-side Fabric mod with a rich text sign editor for Minecraft 26.4.
 
 ## Features
 
@@ -8,28 +8,27 @@ Sign Edit is a client-side Fabric mod that expands Minecraft's sign editor with 
 
 ![](https://i.imgur.com/hPBsoe2.png "Custom Edit Screen")
 
-- Format all or selected text as **bold**, *italic*, underlined, strikethrough, or obfuscated. Formatting is preserved while editing text.
-- Choose from Minecraft's sign color palette or pick a custom color. Enter a color as a hex value, apply it to the current selection or typing style, and reset to the sign's default color.
+- Toggle **bold**, *italic*, underlined, strikethrough, and obfuscated formatting for the selection and subsequent typing.
+- Choose from Minecraft's 16 text colors or pick a custom HSV color. Color changes apply immediately to selected text and subsequent typing. Use **Pick** to sample a character's color from the sign without moving the cursor, or **Reset** to restore the sign's default color.
 - Edit both the front and back of a sign.
-- Switch between regular and hanging sign previews and choose the sign's wood type.
+- Choose a regular or hanging sign and its wood type when creating a sign item.
+- Click to position the cursor or drag to select text, including across lines.
 
 ### Additional editing features
 
-- Open the editor without placing a sign: point at an existing sign to edit it, or open a blank sign editor when not targeting one.
+- Press **I** to create a sign item from a blank sign or a copy of the sign being targeted.
 - Configure automatic line breaks: turn them off, move to the next line when the current one fills, or wrap the last word onto the next line.
 - Optionally loop from the last line back to the first when line wrapping reaches the end.
 - On a Paper server with the optional companion plugin, right-click an unwaxed sign to edit it directly in the world. The server validates edits and no inventory copy is created.
 - Settings are available through Mod Menu and saved in `config/signedit.json`.
-- [BigSignWriter](https://modrinth.com/mod/bigsignwriter) custom-font characters use the selected color, but not other typing styles, on every affected line; deleting them removes their formatting.
-- Tested compatibility with [symbolchat](https://modrinth.com/mod/symbol-chat).
 
 ## How to use
 
 1. Install the mod and its requirements listed below, then launch Minecraft.
-2. Look at a sign and press **I** (the default **Open Sign Editor** key) to edit it. Change the key in **Options → Controls → Key Binds**. If you are not looking at a sign, the key opens a blank editor.
-3. Type in the sign fields as usual. Select text and use the formatting buttons or color controls; these also set the style for text typed next. Use the **Front/Back** button to edit either side.
-4. Use the wood and sign-type controls to preview a different sign appearance. Finish with Minecraft's usual Done control to save and close.
-5. Open Sign Edit's settings from Mod Menu to adjust automatic line breaks and looping to the first line.
+2. Press **I** (the default **Open Sign Editor** key). Looking at a sign loads a copy; otherwise the editor starts blank. Change the key in **Options → Controls → Key Binds**.
+3. Click or drag over the sign text to move the cursor or select text. Formatting and color choices affect the selection and subsequent typing. To copy a color, press **Pick** and click just after a character; the selection and cursor stay in place. Press **Pick** again or Escape to cancel, or **Reset** to remove color.
+4. Use **Front/Back**, the wood selector, and the sign-type button. If anything changed, **Done** creates a sign item in an empty inventory slot; this requires creative mode. **Cancel** discards the edit. The hotkey does not modify the targeted world sign.
+5. Open Sign Edit's settings from Mod Menu or the editor's settings button to adjust automatic line breaks and looping to the first line.
 
 ### Editing signs on Paper
 
@@ -41,22 +40,22 @@ The companion also protects sign sides containing per-character color or text fo
 
 ## Requirements and compatibility
 
-- Minecraft **26.3**
+- Minecraft **26.4**
 - Fabric Loader **0.19.3** or newer
 - Fabric API
 - Mod Menu is optional and provides an in-game settings entry
 
-Sign Edit runs on the client. BigSignWriter integration was tested with version **3.1.1+26.3**; install BigSignWriter and symbolchat separately if desired.
+The optional companion plugin is built against the Paper 26.3 API; verify plugin compatibility with the server version before installing it.
 
 ## Building
 
-Build the Minecraft 26.3 version:
+Build the Minecraft 26.4 client and Paper companion:
 
 ```powershell
 .\gradlew build
 ```
 
-The build produces the client jar `build/libs/sign-edit-mc26.3-<mod version>.jar` and the Paper plugin `server/build/libs/sign-edit-paper-mc26.3-<mod version>.jar`.
+The build produces the client jar `build/libs/sign-edit-mc26.4-<mod version>.jar` and the Paper plugin `server/build/libs/sign-edit-paper-mc26.3-<mod version>.jar`.
 
 ## License
 

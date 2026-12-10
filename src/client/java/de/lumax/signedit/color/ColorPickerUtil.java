@@ -69,9 +69,9 @@ public final class ColorPickerUtil {
         }
 
         return (
-                ((int) (r * 255.0f) << 16)
-                        | ((int) (g * 255.0f) << 8)
-                        | (int) (b * 255.0f)
+                (Math.round(r * 255.0f) << 16)
+                        | (Math.round(g * 255.0f) << 8)
+                        | Math.round(b * 255.0f)
         );
     }
 }
