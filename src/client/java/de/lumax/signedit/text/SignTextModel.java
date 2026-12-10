@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class SignTextModel {
 
@@ -231,31 +232,29 @@ public class SignTextModel {
             styledLine.setText(component.getString());
             styledLine.clearStyles();
 
-            int offset = 0;
+            int[] offset = {0};
 
-            for (Component part : component.toFlatList()) {
-                String text = part.getString();
+            component.visit((style, text) -> {
 
                 if (text.isEmpty()) {
-                    continue;
+                    return Optional.empty();
                 }
-
-                Style style = part.getStyle();
 
                 TextStyle ourStyle = fromMinecraftStyle(style);
 
                 if (!ourStyle.equals(TextStyle.EMPTY)) {
                     styledLine.addRange(
                             new StyleRange(
-                                    offset,
-                                    offset + text.length(),
+                                    offset[0],
+                                    offset[0] + text.length(),
                                     ourStyle
                             )
                     );
                 }
 
-                offset += text.length();
-            }
+                offset[0] += text.length();
+                return Optional.empty();
+            }, null, Style.EMPTY);
         }
     }
 

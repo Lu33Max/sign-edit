@@ -5,6 +5,8 @@ public interface TextFieldHelperAccess {
 
     int signedit$getEditEnd();
 
+    int signedit$getSelectionPos();
+
     boolean signedit$hasPendingEdit();
 
     void signedit$clearPendingEdit();

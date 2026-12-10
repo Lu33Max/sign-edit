@@ -49,7 +49,9 @@ public class ColorPickerState {
         brightness = max;
 
         if (max == 0.0f) {
-            saturation = 0.0f;
+            // Saturation is undefined for black. Preserve it so the marker
+            // can move across the entire black row without snapping left.
+            return;
         } else {
             saturation = delta / max;
         }

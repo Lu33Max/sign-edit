@@ -72,4 +72,14 @@ public interface ContainerEventHandlerMixin {
             access.signedit$mouseReleased(event.button());
         }
     }
+
+    @Inject(method = "mouseReleased", at = @At("TAIL"))
+    private void signedit$afterMouseReleased(
+            MouseButtonEvent event,
+            CallbackInfoReturnable<Boolean> cir
+    ) {
+        if ((Object) this instanceof SignEditScreenAccess access) {
+            access.signedit$finishMouseRelease();
+        }
+    }
 }

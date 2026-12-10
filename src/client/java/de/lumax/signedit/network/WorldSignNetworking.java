@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.entity.SignTextSlot;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public final class WorldSignNetworking {
@@ -97,15 +98,15 @@ public final class WorldSignNetworking {
         for (SignText text : List.of(front, back)) {
             for (Component component : text.getMessages(false)) {
                 List<SignProtocol.Segment> segments = new ArrayList<>();
-                for (Component part : component.toFlatList()) {
-                    if (part.getString().isEmpty()) continue;
-                    Style style = part.getStyle();
+                component.visit((style, partText) -> {
+                    if (partText.isEmpty()) return Optional.empty();
                     int flags = (style.isBold() ? 1 : 0) | (style.isItalic() ? 2 : 0)
                             | (style.isUnderlined() ? 4 : 0) | (style.isStrikethrough() ? 8 : 0)
                             | (style.isObfuscated() ? 16 : 0);
-                    segments.add(new SignProtocol.Segment(part.getString(), flags,
+                    segments.add(new SignProtocol.Segment(partText, flags,
                             style.getColor() == null ? -1 : style.getColor().getValue()));
-                }
+                    return Optional.empty();
+                }, null, Style.EMPTY);
                 lines.add(segments);
             }
         }

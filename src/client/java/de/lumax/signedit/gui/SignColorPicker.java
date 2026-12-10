@@ -48,10 +48,7 @@ public class SignColorPicker extends AbstractWidget {
 
     @Override
     protected void extractWidgetRenderState(
-            @NonNull GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
+            @NonNull GuiGraphicsExtractor graphics
     ) {
         renderSaturationBrightness(
                 graphics

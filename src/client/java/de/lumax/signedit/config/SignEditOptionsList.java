@@ -83,9 +83,9 @@ public final class SignEditOptionsList extends ContainerObjectSelectionList<Sign
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
             widget.setPosition(getContentX(), getContentY() + paddingTop);
-            widget.extractRenderState(graphics, mouseX, mouseY, a);
+            widget.extractRenderState(graphics);
         }
 
         @Override
@@ -116,20 +116,20 @@ public final class SignEditOptionsList extends ContainerObjectSelectionList<Sign
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
             int x = getContentX();
             int y = getContentY();
 
             label.setPosition(x, y + (getContentHeight() - label.getHeight()) / 2);
-            label.extractRenderState(graphics, mouseX, mouseY, a);
+            label.extractRenderState(graphics);
             x += LABEL_WIDTH + ROW_SPACING;
 
             control.setPosition(x, y);
-            control.extractRenderState(graphics, mouseX, mouseY, a);
+            control.extractRenderState(graphics);
             x += control.getWidth() + ROW_SPACING;
 
             resetButton.setPosition(x, y);
-            resetButton.extractRenderState(graphics, mouseX, mouseY, a);
+            resetButton.extractRenderState(graphics);
         }
 
         @Override

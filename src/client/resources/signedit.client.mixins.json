@@ -9,7 +9,8 @@
 		"BigFontTyperMixin",
 		"ContainerEventHandlerMixin",
 		"ScreenInvoker",
-		"TextFieldHelperMixin"
+		"TextFieldHelperMixin",
+		"SignLineEditBoxMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

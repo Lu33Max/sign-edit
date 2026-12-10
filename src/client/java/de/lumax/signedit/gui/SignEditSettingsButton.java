@@ -19,7 +19,7 @@ public final class SignEditSettingsButton extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
         int x = getX();
         int y = getY();
         graphics.fill(x, y, x + width, y + height, isHovered() ? 0xFF686868 : 0xFF383838);

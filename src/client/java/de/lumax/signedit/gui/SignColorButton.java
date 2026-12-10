@@ -33,10 +33,7 @@ public class SignColorButton extends AbstractWidget {
 
     @Override
     protected void extractWidgetRenderState(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick
+            GuiGraphicsExtractor graphics
     ) {
         int x = getX();
         int y = getY();

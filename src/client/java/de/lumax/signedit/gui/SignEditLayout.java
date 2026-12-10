@@ -3,7 +3,11 @@ package de.lumax.signedit.gui;
 import de.lumax.signedit.access.SignEditScreenAccess;
 import de.lumax.signedit.mixin.ScreenInvoker;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class SignEditLayout {
 
@@ -50,16 +54,21 @@ public final class SignEditLayout {
         );
         colorPickerRef[0] = colorPicker;
 
+        int controlsY = signedit$getLineFields(screen).stream()
+                .mapToInt(field -> field.getY() + field.getHeight())
+                .max()
+                .orElse(screen.height / 2) + 8;
+
         Button sideButton = SignSideButton.create(
                 screen.width / 2 - 55,
-                160,
+                controlsY,
                 55,
                 BUTTON_HEIGHT,
                 access
         );
         Button signTypeButton = SignTypeButton.create(
                 screen.width / 2,
-                160,
+                controlsY,
                 55,
                 BUTTON_HEIGHT,
                 access
@@ -120,6 +129,16 @@ public final class SignEditLayout {
         invoker.signedit$addRenderableWidget(applyButton);
 
         return new SignEditLayout(colorPicker, hexField, toolbar);
+    }
+
+    private static List<EditBox> signedit$getLineFields(Screen screen) {
+        List<EditBox> fields = new ArrayList<>();
+        for (var child : screen.children()) {
+            if (child instanceof EditBox editBox) {
+                fields.add(editBox);
+            }
+        }
+        return fields.size() > 4 ? fields.subList(0, 4) : fields;
     }
 
     public SignColorPicker getColorPicker() {

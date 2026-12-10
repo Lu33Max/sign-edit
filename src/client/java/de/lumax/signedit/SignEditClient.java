@@ -93,8 +93,6 @@ public class SignEditClient implements ClientModInitializer {
         SignEditScreenAccess access = (SignEditScreenAccess) screen;
         access.signedit$setCustomScreen(true);
         access.signedit$setWorldSession(session);
-        client.gui.setScreen(screen);
-
         if (initialFrontText != null) {
             access.signedit$setSessionState(
                     initialFrontText,
@@ -105,6 +103,7 @@ public class SignEditClient implements ClientModInitializer {
                     wideBackText
             );
         }
+        client.gui.setScreen(screen);
 
     }
 
