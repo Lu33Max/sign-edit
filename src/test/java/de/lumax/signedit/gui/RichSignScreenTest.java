@@ -50,6 +50,87 @@ import static org.mockito.Mockito.*;
 
 class RichSignScreenTest {
     @Test
+    void typingColorFollowsTheCharacterBeforeTheCursor(@TempDir Path directory) throws Exception {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        Minecraft client = mock(Minecraft.class);
+        Font font = mock(Font.class);
+        when(client.textInputManager()).thenReturn(mock(TextInputManager.class));
+        when(client.getLastInputType()).thenReturn(InputType.MOUSE);
+        when(client.getSoundManager()).thenReturn(mock(SoundManager.class));
+        when(font.width(any(Component.class))).thenAnswer(call -> call.<Component>getArgument(0).getString().length() * 5);
+        when(font.width(any(String.class))).thenAnswer(call -> call.<String>getArgument(0).length() * 5);
+        when(font.plainSubstrByWidth(anyString(), anyInt())).thenAnswer(call -> call.getArgument(0));
+        when(font.plainSubstrByWidth(anyString(), anyInt(), anyBoolean())).thenAnswer(call -> call.getArgument(0));
+        var fontField = Minecraft.class.getDeclaredField("font");
+        fontField.setAccessible(true);
+        fontField.set(client, font);
+        var directoryField = Minecraft.class.getDeclaredField("gameDirectory");
+        directoryField.setAccessible(true);
+        directoryField.set(client, directory.toFile());
+
+        try (MockedStatic<Minecraft> minecraft = mockStatic(Minecraft.class)) {
+            minecraft.when(Minecraft::getInstance).thenReturn(client);
+            SignBlockEntity sign = mock(SignBlockEntity.class);
+            when(sign.getBlockState()).thenReturn(Blocks.OAK_SIGN.defaultBlockState());
+            when(sign.getText(any())).thenReturn(SignText.EMPTY);
+            RichSignScreen screen = new RichSignScreen(sign, true, null);
+            screen.width = 400;
+            screen.height = 280;
+            screen.init();
+            var documentsField = RichSignScreen.class.getDeclaredField("documents");
+            documentsField.setAccessible(true);
+            SignDocument doc = ((SignDocument[]) documentsField.get(screen))[0];
+            HexColorField hex = (HexColorField) screen.children().stream()
+                    .filter(HexColorField.class::isInstance).findFirst().orElseThrow();
+
+            click(screen, 76, 215);
+            click(screen, 146, 62);
+            screen.charTyped(new CharacterEvent('a'));
+            click(screen, 174, 62);
+            screen.charTyped(new CharacterEvent('b'));
+            screen.keyPressed(new KeyEvent(42, 8, 0, false));
+            assertEquals("#FF5555", hex.getValue());
+            screen.charTyped(new CharacterEvent('c'));
+            assertEquals(0xff5555, doc.styleAtCursor().color());
+            assertTrue(doc.styleAtCursor().bold());
+
+            click(screen, 174, 62);
+            screen.keyPressed(new KeyEvent(77, 0, 0, false));
+            screen.charTyped(new CharacterEvent('d'));
+            assertEquals(0xffff55, doc.styleAtCursor().color());
+            screen.keyPressed(new KeyEvent(80, 0, 0, false));
+            assertEquals("#FF5555", hex.getValue());
+            screen.charTyped(new CharacterEvent('e'));
+            assertEquals(0xff5555, doc.styleAtCursor().color());
+
+            click(screen, 126, 190);
+            screen.charTyped(new CharacterEvent('u'));
+            click(screen, 174, 62);
+            screen.charTyped(new CharacterEvent('v'));
+            screen.keyPressed(new KeyEvent(42, 8, 0, false));
+            assertEquals("#000000", hex.getValue());
+            screen.charTyped(new CharacterEvent('z'));
+            assertNull(doc.styleAtCursor().color());
+            assertTrue(doc.styleAtCursor().bold());
+
+            click(screen, 76, 190);
+            hex.setValue("#123456");
+            click(screen, 270, 95);
+            screen.charTyped(new CharacterEvent('q'));
+            assertEquals(0x123456, doc.styleAtCursor().color());
+
+            doc.moveTo(0, 2, false);
+            doc.moveTo(0, 1, true);
+            click(screen, 126, 190);
+            assertEquals("#000000", hex.getValue());
+            screen.charTyped(new CharacterEvent('r'));
+            assertNull(doc.styleAtCursor().color());
+            assertTrue(doc.styleAtCursor().bold());
+        }
+    }
+
+    @Test
     void choosesTypingColorsAndSamplesWithoutMovingTheSelection(@TempDir Path directory) throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();

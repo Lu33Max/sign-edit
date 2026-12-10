@@ -112,7 +112,7 @@ public final class RichSignScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("signedit.color.reset"), button -> {
             document().color(null);
             typingStyle = typingStyle.withColor(null);
-            if (document().hasSelection()) updatePickerFromCursor();
+            setPickerColor(defaultTextColor());
         }).bounds(pickerX + 50, pickerY + 95, 30, 20).build());
         sampleButton = addRenderableWidget(Button.builder(sampleButtonLabel(), button -> {
             samplingColor = !samplingColor;
@@ -349,14 +349,12 @@ public final class RichSignScreen extends Screen {
         if (event.isUp() || event.isDown() || event.isConfirmation()) {
             int direction = event.isUp() ? -1 : 1;
             int next = Math.clamp(doc.cursor().line() + direction, 0, SignText.LINES - 1);
-            doc.moveTo(next, doc.cursor().index(), event.hasShiftDown());
-            updatePickerFromCursor();
+            moveTo(next, doc.cursor().index(), event.hasShiftDown());
             return true;
         }
         if (event.input() == 74 || event.input() == 77) {
             int line = doc.cursor().line();
-            doc.moveTo(line, event.input() == 74 ? 0 : doc.text(line).length(), event.hasShiftDown());
-            updatePickerFromCursor();
+            moveTo(line, event.input() == 74 ? 0 : doc.text(line).length(), event.hasShiftDown());
             return true;
         }
         return super.keyPressed(event);
@@ -486,8 +484,14 @@ public final class RichSignScreen extends Screen {
 
     private void moveCursor(double mouseX, double mouseY, boolean extend) {
         SignDocument.Position position = positionAt(mouseX, mouseY);
-        document().moveTo(position.line(), position.index(), extend);
-        updatePickerFromCursor();
+        moveTo(position.line(), position.index(), extend);
+    }
+
+    private void moveTo(int line, int index, boolean extend) {
+        SignDocument doc = document();
+        SignDocument.Position previous = doc.cursor();
+        doc.moveTo(line, index, extend);
+        if (!previous.equals(doc.cursor())) updatePickerFromCursor();
     }
 
     private void moveHorizontal(int direction, boolean extend) {
@@ -497,8 +501,7 @@ public final class RichSignScreen extends Screen {
             SignDocument.Position anchor = doc.anchor();
             boolean cursorFirst = cursor.compareTo(anchor) <= 0;
             SignDocument.Position target = (direction < 0) == cursorFirst ? cursor : anchor;
-            doc.moveTo(target.line(), target.index(), false);
-            updatePickerFromCursor();
+            moveTo(target.line(), target.index(), false);
             return;
         }
         int line = doc.cursor().line();
@@ -512,8 +515,7 @@ public final class RichSignScreen extends Screen {
         } else if ((direction < 0 && index > 0) || (direction > 0 && index < doc.text(line).length())) {
             index = doc.text(line).offsetByCodePoints(index, direction);
         }
-        doc.moveTo(line, index, extend);
-        updatePickerFromCursor();
+        moveTo(line, index, extend);
     }
 
     private void toggle(FormattingType type) {
@@ -571,8 +573,8 @@ public final class RichSignScreen extends Screen {
     private void updatePickerFromCursor() {
         if (document().cursor().index() == 0) return;
         Integer color = document().styleAtCursor().color();
-        if (color == null) color = defaultTextColor();
-        setPickerColor(color);
+        typingStyle = typingStyle.withColor(color);
+        setPickerColor(color != null ? color : defaultTextColor());
     }
 
     private int defaultTextColor() {

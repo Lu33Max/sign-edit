@@ -9,7 +9,7 @@ Sign Edit is a client-side Fabric mod with a rich text sign editor for Minecraft
 ![](https://i.imgur.com/hPBsoe2.png "Custom Edit Screen")
 
 - Toggle **bold**, *italic*, underlined, strikethrough, and obfuscated formatting for the selection and subsequent typing.
-- Choose from Minecraft's 16 text colors or pick a custom HSV color. Color changes apply immediately to selected text and subsequent typing. Use **Pick** to sample a character's color from the sign without moving the cursor, or **Reset** to restore the sign's default color.
+- Choose from Minecraft's 16 text colors or pick a custom HSV color. Color changes apply immediately to selected text and subsequent typing. Moving the cursor or deleting text updates the typing color to match the character before the cursor. Use **Pick** to sample a character's color without moving the cursor, or **Reset** to restore the sign's default color.
 - Edit both the front and back of a sign.
 - Choose a regular or hanging sign and its wood type when creating a sign item.
 - Click to position the cursor or drag to select text, including across lines.
