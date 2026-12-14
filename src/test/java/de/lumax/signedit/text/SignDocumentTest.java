@@ -25,6 +25,29 @@ class SignDocumentTest {
     }
 
     @Test
+    void replacesExactRepeatedCharacterRangeWithoutChangingOtherStyles() {
+        SignDocument original = new SignDocument(SignText.EMPTY);
+        assertTrue(original.insert("aa", RED, AutoLineBreakMode.OFF, false, 10, WIDTH));
+        original.moveTo(0, 1, false);
+        original.moveTo(0, 2, true);
+        original.format(FormattingType.BOLD, true);
+        SignDocument copy = original.copy();
+
+        TextStyle yellow = TextStyle.EMPTY.withColor(0xffff55);
+        copy.replaceLineRange(0, "aaa", 1, 1, yellow);
+        assertEquals(RED, copy.styleBefore(new SignDocument.Position(0, 1)));
+        assertEquals(yellow, copy.styleBefore(new SignDocument.Position(0, 2)));
+        assertEquals(RED.withBold(true), copy.styleBefore(new SignDocument.Position(0, 3)));
+        assertEquals("aa", original.text(0));
+        assertEquals("a", original.selectedText());
+
+        copy.replaceLineRange(0, "aa", 1, 2, yellow);
+        assertEquals(RED.withBold(true), copy.styleBefore(new SignDocument.Position(0, 2)));
+        assertThrows(IllegalArgumentException.class, () -> copy.replaceLineRange(0, "ab", 0, 0, yellow));
+        assertEquals("aa", copy.text(0));
+    }
+
+    @Test
     void wrapsCharacterAndPreservesStyle() {
         SignDocument doc = new SignDocument(SignText.EMPTY);
         assertTrue(doc.insert("abcde", RED, AutoLineBreakMode.JUMP_TO_NEXT_LINE, false, 4, WIDTH));

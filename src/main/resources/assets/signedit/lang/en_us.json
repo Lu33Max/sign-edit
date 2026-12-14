@@ -13,6 +13,7 @@
   "signedit.error.sign_type": "This sign type is not available.",
   "signedit.error.send": "Could not send this sign edit.",
   "signedit.error.sample_empty": "No character to sample at that position.",
+  "signedit.error.big_sign_fit": "The big text does not fit on this sign.",
   "signedit.config.open": "Settings",
   "signedit.config.tooltip": "Sign Edit Config",
   "signedit.config.title": "Sign Edit Settings",

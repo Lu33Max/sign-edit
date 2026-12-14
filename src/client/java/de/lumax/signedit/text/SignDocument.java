@@ -43,6 +43,14 @@ public final class SignDocument {
         return lines[line].getText();
     }
 
+    public SignDocument copy() {
+        SignDocument result = new SignDocument(SignText.EMPTY);
+        result.lines = copyLines();
+        result.cursor = cursor;
+        result.anchor = anchor;
+        return result;
+    }
+
     public Position cursor() {
         return cursor;
     }
@@ -119,6 +127,18 @@ public final class SignDocument {
     public TextStyle styleBefore(Position position) {
         return position.index() > 0
                 ? lines[position.line()].getStyleAt(position.index() - 1) : TextStyle.EMPTY;
+    }
+
+    public void replaceLineRange(int line, String value, int start, int end, TextStyle insertedStyle) {
+        String old = text(line);
+        int insertedLength = value.length() - (old.length() - (end - start));
+        if (start < 0 || end < start || end > old.length() || insertedLength < 0
+                || start + insertedLength > value.length()
+                || !old.regionMatches(0, value, 0, start)
+                || !old.regionMatches(end, value, start + insertedLength, old.length() - end)) {
+            throw new IllegalArgumentException("Invalid sign line replacement range");
+        }
+        lines[line].replaceText(value, start, end, insertedStyle);
     }
 
     public Component component(int line) {

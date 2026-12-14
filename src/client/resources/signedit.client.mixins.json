@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "de.lumax.signedit.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BigSignWriterTextFieldMixin",
+    "BigSignWriterTyperMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

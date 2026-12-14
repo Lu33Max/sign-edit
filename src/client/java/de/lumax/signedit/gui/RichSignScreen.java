@@ -8,6 +8,7 @@ import de.lumax.signedit.text.FormattingType;
 import de.lumax.signedit.text.MinecraftColors;
 import de.lumax.signedit.text.SignDocument;
 import de.lumax.signedit.text.TextStyle;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
@@ -37,6 +38,7 @@ import java.util.Map;
 public final class RichSignScreen extends Screen {
     private static final int HANGING_OFFSET_Y = 16;
     private final SignText[] original = new SignText[2];
+    private final SignBlockEntity originalSign;
     private final SignText[] normalizedOriginal = new SignText[2];
     private final SignDocument[] documents = new SignDocument[2];
     private final WorldSignNetworking.@Nullable Session session;
@@ -61,9 +63,11 @@ public final class RichSignScreen extends Screen {
     private int textY;
     private int selectedColor = 0xff5555;
     private @Nullable Component errorMessage;
+    private @Nullable BigSignSupport bigSignWriter;
 
     public RichSignScreen(SignBlockEntity sign, boolean front, WorldSignNetworking.@Nullable Session session) {
         super(Component.translatable("sign.edit"));
+        this.originalSign = sign;
         this.session = session;
         this.side = front ? 0 : 1;
         this.wood = SignBlock.getWoodType(sign.getBlockState().getBlock());
@@ -144,12 +148,14 @@ public final class RichSignScreen extends Screen {
             side = 1 - side;
             updateLabels();
             updatePickerFromCursor();
+            if (bigSignWriter != null) rebuildWidgets();
         }).bounds(signX - 55, buttonsY, 55, 20).build());
         if (session == null) {
             typeButton = addRenderableWidget(Button.builder(Component.empty(), button -> {
                 hanging = !hanging;
                 updateTextY();
                 updateLabels();
+                if (bigSignWriter != null) rebuildWidgets();
             }).bounds(signX, buttonsY, 55, 20).build());
         }
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
@@ -157,6 +163,14 @@ public final class RichSignScreen extends Screen {
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> minecraft.gui.setScreen(null))
                 .bounds(signX, buttonsY + 24, 55, 20).build());
         updateLabels();
+        if (FabricLoader.getInstance().isModLoaded("bigsignwriter")) {
+            var signBlock = SignItemFactory.getSignBlock(wood, hanging);
+            if (signBlock == null) throw new IllegalStateException("Unsupported sign type for BigSignWriter");
+            SignBlockEntity preview = hanging
+                    ? new HangingSignBlockEntity(originalSign.getBlockPos(), signBlock.defaultBlockState())
+                    : new SignBlockEntity(originalSign.getBlockPos(), signBlock.defaultBlockState());
+            bigSignWriter = new BigSignWriterBridge(this, minecraft, font, preview, original[side], signX, width, height);
+        }
         textInput = true;
         minecraft.textInputManager().startTextInput(this);
     }
@@ -224,14 +238,26 @@ public final class RichSignScreen extends Screen {
             graphics.text(font, value, x, y, color, false);
             if (textInput && document().cursor().line() == line) {
                 int cursorX = x + font.width(document().component(line, 0, document().cursor().index()));
-                graphics.fill(cursorX, y - 1, cursorX + 1, y + 9, 0xffffffff);
+                int cursorLines = bigSignWriter == null ? 1 : bigSignWriter.cursorHeight();
+                int cursorBottom = y + spacing() * (Math.min(cursorLines, SignText.LINES - line) - 1) + 9;
+                graphics.fill(cursorX, y - 1, cursorX + 1, cursorBottom, 0xffffffff);
                 minecraft.textInputManager().setTextInputArea(cursorX, y, cursorX + 1, y + 10);
             }
         }
+        if (bigSignWriter != null) bigSignWriter.render(graphics);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (bigSignWriter != null && bigSignWriter.mouseClicked(event, doubleClick)) {
+            if (active) {
+                setFocused(null);
+                textInput = !bigSignWriter.isEditingText();
+                if (textInput) minecraft.textInputManager().startTextInput(this);
+                else minecraft.textInputManager().stopTextInput(this);
+            }
+            return true;
+        }
         if (event.isLeftMouse() && (samplingColor
                 ? isOverSignImage(event.x(), event.y()) : isOverSign(event.x(), event.y()))) {
             setFocused(null);
@@ -265,6 +291,7 @@ public final class RichSignScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (bigSignWriter != null && bigSignWriter.mouseDragged(event, dx, dy)) return true;
         if (draggingText && event.isLeftMouse()) {
             moveCursor(event.x(), event.y(), true);
             return true;
@@ -274,6 +301,7 @@ public final class RichSignScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (bigSignWriter != null && bigSignWriter.mouseReleased(event)) return true;
         if (draggingText && event.isLeftMouse()) {
             draggingText = false;
             return true;
@@ -285,6 +313,10 @@ public final class RichSignScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (bigSignWriter != null && bigSignWriter.charTyped(event, textInput)) {
+            updateBigSignTextFocus();
+            return true;
+        }
         if (!textInput) return super.charTyped(event);
         if (event.isAllowedChatCharacter()) {
             insert(event.codepointAsString());
@@ -295,6 +327,10 @@ public final class RichSignScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (bigSignWriter != null && bigSignWriter.keyPressed(event, textInput)) {
+            updateBigSignTextFocus();
+            return true;
+        }
         if (samplingColor && event.isEscape()) {
             samplingColor = false;
             errorMessage = null;
@@ -438,8 +474,38 @@ public final class RichSignScreen extends Screen {
         }
     }
 
-    private SignDocument document() {
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        return (bigSignWriter != null && bigSignWriter.mouseScrolled(x, y, dx, dy))
+                || super.mouseScrolled(x, y, dx, dy);
+    }
+
+    SignDocument document() {
         return documents[side];
+    }
+
+    @Nullable Integer typingColor() {
+        return typingStyle.color();
+    }
+
+    void finishBigSignEdit(SignDocument document) {
+        documents[side] = document;
+        updatePickerFromCursor();
+    }
+
+    void bigSignEditRejected() {
+        errorMessage = Component.translatable("signedit.error.big_sign_fit");
+    }
+
+    void reloadBigSignWidgets() {
+        rebuildWidgets();
+    }
+
+    private void updateBigSignTextFocus() {
+        if (bigSignWriter != null && !bigSignWriter.isEditingText() && getFocused() != hex && !textInput) {
+            textInput = true;
+            minecraft.textInputManager().startTextInput(this);
+        }
     }
 
     private int spacing() {
@@ -595,6 +661,7 @@ public final class RichSignScreen extends Screen {
         List<WoodType> types = SignItemFactory.availableWoodTypes(hanging);
         wood = types.get(Math.floorMod(types.indexOf(wood) + direction, types.size()));
         woodLabel.setMessage(Component.literal(wood.name()));
+        if (bigSignWriter != null) rebuildWidgets();
     }
 
     private void updateLabels() {

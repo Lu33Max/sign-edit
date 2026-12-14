@@ -19,6 +19,7 @@ Sign Edit is a client-side Fabric mod with a rich text sign editor for Minecraft
 - Press **I** to create a sign item from a blank sign or a copy of the sign being targeted.
 - Configure automatic line breaks: turn them off, move to the next line when the current one fills, or wrap the last word onto the next line.
 - Optionally loop from the last line back to the first when line wrapping reaches the end.
+- With Big Sign Writer 3.1.2 for Minecraft 26.4 installed, use its font selector and symbol picker in the editor. Generated characters use the selected color; existing text keeps its formatting.
 - On a Paper server with the optional companion plugin, right-click an unwaxed sign to edit it directly in the world. The server validates edits and no inventory copy is created.
 - Settings are available through Mod Menu and saved in `config/signedit.json`.
 
@@ -44,6 +45,7 @@ The companion also protects sign sides containing per-character color or text fo
 - Fabric Loader **0.19.3** or newer
 - Fabric API
 - Mod Menu is optional and provides an in-game settings entry
+- Big Sign Writer **3.1.2+26.4** is optional and enables big fonts and symbols in the editor
 
 The optional companion plugin is built against the Paper 26.3 API; verify plugin compatibility with the server version before installing it.
 
@@ -56,6 +58,7 @@ Build the Minecraft 26.4 client and Paper companion:
 ```
 
 The build produces the client jar `build/libs/sign-edit-mc26.4-<mod version>.jar` and the Paper plugin `server/build/libs/sign-edit-paper-mc26.3-<mod version>.jar`.
+To include Big Sign Writer in the development client, run `.\gradlew runClient -PwithBigSignWriter`.
 
 ## License
 
