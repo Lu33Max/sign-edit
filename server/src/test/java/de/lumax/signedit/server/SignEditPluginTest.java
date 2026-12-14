@@ -78,6 +78,7 @@ class SignEditPluginTest {
         when(player.getListeningPluginChannels()).thenReturn(Set.of(SignProtocol.OPEN));
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInMainHand()).thenReturn(item);
+        when(inventory.getItemInOffHand()).thenReturn(item);
         when(item.getType()).thenReturn(Material.AIR);
         when(player.getWorld()).thenReturn(world);
         when(player.getLocation()).thenReturn(location.clone());
@@ -172,6 +173,39 @@ class SignEditPluginTest {
         when(sign.isWaxed()).thenReturn(true);
         plugin.onInteract(event);
         assertFalse(event.isCancelled());
+    }
+
+    @Test
+    void sneakingWithEmptyHandsOpensEditor() throws Exception {
+        when(player.isSneaking()).thenReturn(true);
+        open();
+    }
+
+    @Test
+    void sneakingWithAnItemInEitherHandDoesNotIntercept() {
+        when(player.isSneaking()).thenReturn(true);
+        ItemStack heldItem = mock(ItemStack.class);
+        when(heldItem.getType()).thenReturn(Material.STONE);
+        PlayerInteractEvent event = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, block,
+                BlockFace.NORTH, EquipmentSlot.HAND);
+        when(player.getInventory().getItemInMainHand()).thenReturn(heldItem);
+        plugin.onInteract(event);
+        assertFalse(event.isCancelled());
+
+        ItemStack empty = mock(ItemStack.class);
+        when(empty.getType()).thenReturn(Material.AIR);
+        when(player.getInventory().getItemInMainHand()).thenReturn(empty);
+        when(player.getInventory().getItemInOffHand()).thenReturn(heldItem);
+        when(heldItem.getType()).thenReturn(Material.DEBUG_STICK);
+        plugin.onInteract(event);
+        assertFalse(event.isCancelled());
+        verify(player, never()).sendPluginMessage(any(), anyString(), any());
+    }
+
+    @Test
+    void standingWithOrdinaryItemStillOpensEditor() throws Exception {
+        when(player.getInventory().getItemInMainHand().getType()).thenReturn(Material.STONE);
+        open();
     }
 
     @Test

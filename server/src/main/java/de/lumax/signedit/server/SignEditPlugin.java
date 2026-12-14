@@ -58,7 +58,10 @@ public final class SignEditPlugin extends JavaPlugin implements Listener, Plugin
         Block block = event.getClickedBlock();
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
                 || block == null || !(block.getState() instanceof Sign sign)
-                || !player.hasPermission("signedit.edit")                                || isSignTool(player.getInventory().getItemInMainHand().getType())
+                || !player.hasPermission("signedit.edit")
+                || player.isSneaking() && (player.getInventory().getItemInMainHand().getType() != Material.AIR
+                    || player.getInventory().getItemInOffHand().getType() != Material.AIR)
+                || isSignTool(player.getInventory().getItemInMainHand().getType())
                 || sign.isWaxed() || !player.getListeningPluginChannels().contains(SignProtocol.OPEN)) {
             return;
         }
