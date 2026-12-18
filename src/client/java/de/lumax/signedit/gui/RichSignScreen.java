@@ -61,6 +61,7 @@ public final class RichSignScreen extends Screen {
     private Button woodLabel;
     private int signX;
     private int textY;
+    private int layoutOffset;
     private int selectedColor = 0xff5555;
     private @Nullable Component errorMessage;
     private @Nullable BigSignSupport bigSignWriter;
@@ -85,9 +86,11 @@ public final class RichSignScreen extends Screen {
     @Override
     protected void init() {
         active = true;
+        boolean hasBigSignWriter = FabricLoader.getInstance().isModLoaded("bigsignwriter");
+        layoutOffset = hasBigSignWriter ? Math.min(36, Math.max(0, height / 2 - 84)) : 0;
         signX = (width + 120) / 2;
         int pickerX = Math.max(6, signX - 185);
-        int pickerY = Math.max(33, Math.min(height / 2 - 46, height - 140));
+        int pickerY = Math.max(33, Math.min(height / 2 - 46 - layoutOffset, height - 140));
         updateTextY();
 
         addRenderableWidget(new SignEditSettingsButton(4, 4,
@@ -143,7 +146,7 @@ public final class RichSignScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal(">"), button -> cycleWood(1))
                     .bounds(signX + 35, 10, 20, 20).build());
         }
-        int buttonsY = Math.min(height / 2 + 52, height - 46);
+        int buttonsY = Math.min(height / 2 + 52 - layoutOffset, height - 46);
         sideButton = addRenderableWidget(Button.builder(Component.empty(), button -> {
             side = 1 - side;
             updateLabels();
@@ -163,13 +166,14 @@ public final class RichSignScreen extends Screen {
         addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> minecraft.gui.setScreen(null))
                 .bounds(signX, buttonsY + 24, 55, 20).build());
         updateLabels();
-        if (FabricLoader.getInstance().isModLoaded("bigsignwriter")) {
+        if (hasBigSignWriter) {
             var signBlock = SignItemFactory.getSignBlock(wood, hanging);
             if (signBlock == null) throw new IllegalStateException("Unsupported sign type for BigSignWriter");
             SignBlockEntity preview = hanging
                     ? new HangingSignBlockEntity(originalSign.getBlockPos(), signBlock.defaultBlockState())
                     : new SignBlockEntity(originalSign.getBlockPos(), signBlock.defaultBlockState());
-            bigSignWriter = new BigSignWriterBridge(this, minecraft, font, preview, original[side], signX, width, height);
+            int bigSignY = Math.max(pickerY + 140, buttonsY + 44) + 6;
+            bigSignWriter = new BigSignWriterBridge(this, minecraft, font, preview, original[side], width, height, bigSignY);
         }
         textInput = true;
         minecraft.textInputManager().startTextInput(this);
@@ -201,8 +205,8 @@ public final class RichSignScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
-        if (height / 2 - 75 >= 32) {
-            graphics.centeredText(font, title, signX, height / 2 - 75, 0xffffffff);
+        if (height / 2 - 75 - layoutOffset >= 32) {
+            graphics.centeredText(font, title, signX, height / 2 - 75 - layoutOffset, 0xffffffff);
         }
         if (errorMessage != null) {
             graphics.centeredText(font, errorMessage, width / 2, height - 12, 0xffff5555);
@@ -517,7 +521,7 @@ public final class RichSignScreen extends Screen {
     }
 
     private int signCenterY() {
-        return height / 2 + (hanging ? HANGING_OFFSET_Y : 0);
+        return height / 2 - layoutOffset + (hanging ? HANGING_OFFSET_Y : 0);
     }
 
     private boolean isOverSign(double x, double y) {

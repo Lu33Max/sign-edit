@@ -56,7 +56,7 @@ final class BigSignWriterBridge implements BigSignSupport, BigSignEditScreen, Bi
     private @Nullable Integer color;
 
     BigSignWriterBridge(RichSignScreen screen, Minecraft minecraft, Font font, SignBlockEntity sign,
-                        SignText text, int signX, int width, int height) {
+                        SignText text, int width, int height, int y) {
         this.screen = screen;
         this.minecraft = minecraft;
         this.font = font;
@@ -67,13 +67,10 @@ final class BigSignWriterBridge implements BigSignSupport, BigSignEditScreen, Bi
         ((BigSignWriterCursorBinding) (Object) helper).signedit$setCursorDelegate(this);
         context = new SignEditContext(sign, text, font, () -> symbolMode, messages, helper, this);
 
-        int pickerX = Math.max(6, signX - 185);
-        int x = Math.max(20, pickerX + 135);
-        int menuWidth = Math.max(60, Math.min(170, width - x - 20));
-        x = Math.max(20, Math.min(x, width - menuWidth - 20));
-        int y = 35;
-        int menuHeight = Math.max(50, Math.min(200, height - y - 25));
-        fonts = new FontSelectionWidget(minecraft, menuWidth, menuHeight, x, y, 20,
+        int menuWidth = Math.max(60, Math.min(170, width - 40));
+        int x = (width - menuWidth) / 2;
+        int menuHeight = Math.max(50, Math.min(200, height - y - 4));
+        fonts = new BigSignFontSelectionWidget(minecraft, menuWidth, menuHeight, x, y, 20,
                 SignText.LINES, context.fontTyper::fixCursor, context);
 
         configButton = BigSignWriterConfig.MAIN_CONFIG.showConfigButton
