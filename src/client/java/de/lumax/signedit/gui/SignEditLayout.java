@@ -73,6 +73,7 @@ public final class SignEditLayout {
                 50,
                 BUTTON_HEIGHT,
                 colorPicker.getColor(),
+                screen,
                 color -> {
                     colorPicker.setColor(color);
                     access.signedit$selectColor(color);

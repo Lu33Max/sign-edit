@@ -2,6 +2,7 @@ package de.lumax.signedit.gui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -11,6 +12,7 @@ public class HexColorField extends EditBox {
 
     private final Consumer<Integer> onColorChanged;
     private final Runnable onFocused;
+    private final Screen owner;
     private boolean updating;
 
     public HexColorField(
@@ -19,6 +21,7 @@ public class HexColorField extends EditBox {
             int width,
             int height,
             int initialColor,
+            Screen owner,
             Consumer<Integer> onColorChanged,
             Runnable onFocused
     ) {
@@ -33,6 +36,7 @@ public class HexColorField extends EditBox {
 
         this.onColorChanged = onColorChanged;
         this.onFocused = onFocused;
+        this.owner = owner;
 
         setMaxLength(7);
         setValue(toHex(initialColor));
@@ -86,6 +90,20 @@ public class HexColorField extends EditBox {
         }
 
         return result;
+    }
+
+    @Override
+    public void setFocused(boolean focused) {
+        if (!focused && !isFocused()) {
+            return;
+        }
+
+        super.setFocused(focused);
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!focused && minecraft.gui.screen() == owner) {
+            // The sign editor owns text input even when no widget has focus.
+            minecraft.textInputManager().startTextInput(owner);
+        }
     }
 
     private void handleInput(String value) {
